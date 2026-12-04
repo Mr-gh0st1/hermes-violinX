@@ -27,6 +27,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     wordlists \
     dirb \
     ripgrep \
+    tar \
+    unzip \
     && rm -rf /var/lib/apt/lists/* \
     && ln -sf /usr/bin/python3 /usr/bin/python
 
@@ -78,6 +80,29 @@ RUN git clone --depth 1 --branch "$HERMES_TAG" https://github.com/NousResearch/h
 
 # Set up working directory
 WORKDIR /violin
+
+# Whitebox channel (source-hunting skill): semgrep runs from a dedicated
+# pinned PyPI venv; gitleaks and trufflehog are Go binaries pinned to exact
+# GitHub release versions (linux x86_64). No unpinned fallbacks: pins
+# semgrep 1.188.0, gitleaks 8.30.1, trufflehog 3.100.1, and the assert step
+# below fails the build if any installed tool's runtime version drifts.
+ARG SEMGREP_VERSION=1.188.0
+ARG GITLEAKS_VERSION=8.30.1
+ARG TRUFFLEHOG_VERSION=3.100.1
+RUN uv venv /opt/semgrep --python 3.13 \
+    && uv pip install --python /opt/semgrep/bin/python --no-cache \
+        "semgrep==${SEMGREP_VERSION}" \
+    && curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz \
+    && curl -fsSL "https://github.com/trufflesecurity/trufflehog/releases/download/v${TRUFFLEHOG_VERSION}/trufflehog_${TRUFFLEHOG_VERSION}_linux_amd64.tar.gz" | tar -xz \
+    && install -m 0755 gitleaks trufflehog /usr/local/bin/ \
+    && ln -sf /opt/semgrep/bin/semgrep /usr/local/bin/semgrep \
+    && rm -f gitleaks trufflehog LICENSE README.md
+
+# Fail the build if a pinned tool's runtime version does not match its ARG
+# (same no-silent-drift discipline as the pinned Hermes release/commit above).
+RUN semgrep --version | grep -qx "${SEMGREP_VERSION}" \
+    && [ "$(gitleaks --version | awk '{print $3}')" = "${GITLEAKS_VERSION}" ] \
+    && [ "$(trufflehog --version | awk '{print $2}')" = "${TRUFFLEHOG_VERSION}" ]
 
 # Copy pyproject.toml and lock files first for efficient caching
 COPY pyproject.toml uv.lock /violin/

@@ -72,6 +72,16 @@
       "digest_required_on_install": false
     },
     {
+      "identifier": "bundled:skills/source-hunting",
+      "category": "security",
+      "name": "source-hunting",
+      "local_name": "source-hunting",
+      "trust": "bundled",
+      "install_hint": "included with Violin",
+      "approved_bundle_digest": null,
+      "digest_required_on_install": false
+    },
+    {
       "identifier": "official/research/domain-intel",
       "category": "security",
       "name": "domain-intel",

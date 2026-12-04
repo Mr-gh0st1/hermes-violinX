@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Whitebox channel: source-hunting skill (leak discovery, secret scanning, taint, source search) + pinned semgrep/gitleaks/trufflehog in the runtime image.
+
 ## 4.0.0
 
 ### Breaking changes
