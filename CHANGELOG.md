@@ -5,6 +5,7 @@
 ### Added
 
 - Whitebox channel: source-hunting skill (leak discovery, secret scanning, taint, source search) + pinned semgrep/gitleaks/trufflehog in the runtime image.
+- AuthZ matrix engine in identity-auth: role×endpoint×object-id×property×verb matrix (state/authz-matrix.json), horizontal/vertical passes with two-identity discipline, new mass-assignment playbook (API3).
 
 ## 4.0.0
 

@@ -26,7 +26,8 @@ On-demand skill for identity-management, authentication, authorization, session,
 | Class | Playbook |
 |---|---|
 | Authentication Bypass | `playbooks/auth-bypass.md` |
-| IDOR / Broken Object-Level Authorization | `playbooks/idor-access-control.md` |
+| IDOR / BOLA / Broken Object-Level Authorization | `playbooks/idor-access-control.md` |
+| Mass Assignment / Broken Property-Level Authorization | `playbooks/mass-assignment.md` |
 | JWT / Token Attacks | `playbooks/jwt-attacks.md` |
 | CSRF | `playbooks/csrf.md` |
 | Unvalidated Redirect | `playbooks/redirects-unvalidated.md` |
