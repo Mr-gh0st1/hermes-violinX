@@ -222,31 +222,10 @@ def test_snapshot_is_hermes_compatible_and_has_required_audit_metadata() -> None
 
     assert checked_in["hermes_version"] == generated["hermes_version"]
 
-    generated_identifiers = [entry["identifier"] for entry in generated["skills"]]
-    bundled_positions = [
-        index
-        for index, identifier in enumerate(generated_identifiers)
-        if identifier.startswith("bundled:")
-    ]
-    shipped_bundled_identifiers = [
-        f"bundled:skills/{skill_dir.name}"
-        for skill_dir in sorted((root / "skills").iterdir())
-        if (skill_dir / "SKILL.md").is_file()
-    ]
-    expected_identifiers = list(generated_identifiers)
-    for identifier in shipped_bundled_identifiers:
-        if identifier not in expected_identifiers:
-            expected_identifiers.insert(
-                (bundled_positions[-1] + 1) if bundled_positions else 0,
-                identifier,
-            )
-
     assert [entry["identifier"] for entry in checked_in["skills"]] == (
-        expected_identifiers
+        [entry["identifier"] for entry in generated["skills"]]
     )
-    assert len(checked_in["skills"]) == len(CATALOG) + (
-        len(expected_identifiers) - len(generated_identifiers)
-    )
+    assert len(checked_in["skills"]) == len(CATALOG)
     for entry in checked_in["skills"]:
         assert {
             "identifier",
