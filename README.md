@@ -15,10 +15,10 @@
 </p>
 
 <p align="center">
-  <b>40 playbooks · 19 references · 14 templates · required execution guard · Hermes-native</b>
+  <b>45 playbooks · 19 references · 14 templates · required execution guard · Hermes-native</b>
 </p>
 
-Violin is a **Hermes-native agentic pentest profile** for supervised, authorised penetration tests — from reconnaissance through safe exploit validation to reporting. It uses Hermes' built-in toolsets, eight routed skills, and the required `violin_guard` plugin at the target-execution boundary. The standalone CLI supports release checks, diagnostics, and administrative recovery; target commands run through the plugin. Violin adds no profile-specific credentials and inherits the provider and tool backends already configured in Hermes.
+Violin is a **Hermes-native agentic pentest profile** for supervised, authorised penetration tests — from reconnaissance through safe exploit validation to reporting. It uses Hermes' built-in toolsets, nine routed skills, and the required `violin_guard` plugin at the target-execution boundary. The standalone CLI supports release checks, diagnostics, and administrative recovery; target commands run through the plugin. Violin adds no profile-specific credentials and inherits the provider and tool backends already configured in Hermes.
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
@@ -241,6 +241,7 @@ Marker files such as `.skill-loaded-*` do not prove skill delivery.
 | `llm-security` | Prompt injection, MCP, JSON-RPC |
 | `misconfig` | Deployment, error handling, observability, obscurity |
 | `source-hunting` | Leaked source, secret scanning, taint analysis, source-code search |
+| `recon-pipeline` | Passive→active PD recon chain, JS/secret extraction, interactsh OOB, attack-surface graph |
 
 The orchestrator loads only the phase material and specialist playbook needed
 for the current task.

@@ -86,6 +86,14 @@ CATALOG: tuple[SkillSpec, ...] = (
         None,
     ),
     SkillSpec(
+        "recon-pipeline",
+        "bundled:skills/recon-pipeline",
+        "recon-pipeline",
+        "bundled",
+        "included with Violin",
+        None,
+    ),
+    SkillSpec(
         "domain-intel",
         "official/research/domain-intel",
         "domain-intel",

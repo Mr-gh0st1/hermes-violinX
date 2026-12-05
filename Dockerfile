@@ -104,6 +104,74 @@ RUN semgrep --version | grep -qx "${SEMGREP_VERSION}" \
     && [ "$(gitleaks --version | awk '{print $3}')" = "${GITLEAKS_VERSION}" ] \
     && [ "$(trufflehog --version | awk '{print $2}')" = "${TRUFFLEHOG_VERSION}" ]
 
+# Recon channel (recon-pipeline skill): the passive→active ProjectDiscovery
+# chain, JS/secret extraction, and interactsh OOB tooling. gau, waybackurls,
+# and ffuf release from their upstream repos (lc/gau, tomnomnom/waybackurls,
+# ffuf/ffuf) with each repo's own asset naming, and interactsh-client ships
+# from the projectdiscovery/interactsh monorepo. paramspider and LinkFinder
+# are excluded: their pins could not be verified over HTTP (no release assets
+# upstream / absent from PyPI). arjun and secretfinder run from a dedicated
+# pinned PyPI venv; the PyPI secretfinder 0.2.1 package is a secrets-retrieval
+# library (name collision with JS scanners), so playbook JS-secret extraction
+# runs as a violin_exec Python snippet in that venv. The venv pins Python 3.11
+# because arjun 2.2.7 resolves an old urllib3 whose six shim breaks on 3.13.
+# The pinned httpx below replaces the earlier httpx-toolkit symlink so bare `httpx` resolves to the
+# pinned PD binary (the PyPI httpx client stays reachable via python -m).
+# No unpinned fallbacks: the assert step below fails the build if any
+# installed tool's runtime version drifts.
+ARG SUBFINDER_VERSION=2.17.0
+ARG DNSX_VERSION=1.3.1
+ARG HTTPX_VERSION=1.13.0
+ARG KATANA_VERSION=1.9.0
+ARG GAU_VERSION=2.2.4
+ARG WAYBACKURLS_VERSION=0.1.0
+ARG FFUF_VERSION=2.3.0
+ARG INTERACTSH_VERSION=1.4.1
+ARG ARJUN_VERSION=2.2.7
+ARG SECRETFINDER_VERSION=0.2.1
+RUN uv venv /opt/recon-tools --python 3.11 \
+    && uv pip install --python /opt/recon-tools/bin/python --no-cache \
+        "arjun==${ARJUN_VERSION}" \
+        "secretfinder==${SECRETFINDER_VERSION}" \
+    && curl -fsSL "https://github.com/projectdiscovery/subfinder/releases/download/v${SUBFINDER_VERSION}/subfinder_${SUBFINDER_VERSION}_linux_amd64.zip" -o subfinder.zip \
+    && curl -fsSL "https://github.com/projectdiscovery/dnsx/releases/download/v${DNSX_VERSION}/dnsx_${DNSX_VERSION}_linux_amd64.zip" -o dnsx.zip \
+    && curl -fsSL "https://github.com/projectdiscovery/httpx/releases/download/v${HTTPX_VERSION}/httpx_${HTTPX_VERSION}_linux_amd64.zip" -o httpx.zip \
+    && curl -fsSL "https://github.com/projectdiscovery/katana/releases/download/v${KATANA_VERSION}/katana_${KATANA_VERSION}_linux_amd64.zip" -o katana.zip \
+    && curl -fsSL "https://github.com/projectdiscovery/interactsh/releases/download/v${INTERACTSH_VERSION}/interactsh-client_${INTERACTSH_VERSION}_linux_amd64.zip" -o interactsh-client.zip \
+    && curl -fsSL "https://github.com/lc/gau/releases/download/v${GAU_VERSION}/gau_${GAU_VERSION}_linux_amd64.tar.gz" | tar -xz \
+    && curl -fsSL "https://github.com/tomnomnom/waybackurls/releases/download/v${WAYBACKURLS_VERSION}/waybackurls-linux-amd64-${WAYBACKURLS_VERSION}.tgz" | tar -xz \
+    && curl -fsSL "https://github.com/ffuf/ffuf/releases/download/v${FFUF_VERSION}/ffuf_${FFUF_VERSION}_linux_amd64.tar.gz" | tar -xz \
+    && unzip -o -q subfinder.zip \
+    && unzip -o -q dnsx.zip \
+    && unzip -o -q httpx.zip \
+    && unzip -o -q katana.zip \
+    && unzip -o -q interactsh-client.zip \
+    && install -m 0755 subfinder dnsx httpx katana gau waybackurls ffuf interactsh-client /usr/local/bin/ \
+    && ln -sf /usr/local/bin/httpx /root/.local/bin/httpx \
+    && ln -sf /opt/recon-tools/bin/arjun /usr/local/bin/arjun \
+    && rm -f subfinder dnsx httpx katana gau waybackurls ffuf interactsh-client \
+        subfinder.zip dnsx.zip httpx.zip katana.zip interactsh-client.zip \
+        LICENSE LICENSE.md README.md CHANGELOG.md
+
+# Fail the build if a pinned recon tool's runtime version does not match its
+# ARG. Formats were verified by executing each pinned binary: the PD tools
+# print "[INF] Current Version: <v>ver" (katana lowercases "version"; dnsx and
+# interactsh omit the "v"), gau needs --version, ffuf needs -V, and arjun,
+# secretfinder, and waybackurls expose no version flag — the Python tools are
+# asserted via package metadata in the pinned venv, and waybackurls' assert
+# proves the pinned binary is the one resolving on PATH (its version is
+# enforced by the release URL pin).
+RUN subfinder -version | grep -q "Current Version: v${SUBFINDER_VERSION}" \
+    && dnsx -version | grep -q "Current Version: ${DNSX_VERSION}" \
+    && httpx -version | grep -q "Current Version: v${HTTPX_VERSION}" \
+    && katana -version | grep -q "Current version: v${KATANA_VERSION}" \
+    && gau --version | grep -q "gau version: ${GAU_VERSION}" \
+    && waybackurls -h 2>&1 | grep -q "Usage of" \
+    && ffuf -V | grep -q "ffuf version: ${FFUF_VERSION}" \
+    && interactsh-client -version | grep -q "Current Version: ${INTERACTSH_VERSION}" \
+    && [ "$(/opt/recon-tools/bin/python -c 'import importlib.metadata as m; print(m.version("arjun"))')" = "${ARJUN_VERSION}" ] \
+    && [ "$(/opt/recon-tools/bin/python -c 'import importlib.metadata as m; print(m.version("secretfinder"))')" = "${SECRETFINDER_VERSION}" ]
+
 # Copy pyproject.toml and lock files first for efficient caching
 COPY pyproject.toml uv.lock /violin/
 

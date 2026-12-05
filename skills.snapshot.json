@@ -82,6 +82,16 @@
       "digest_required_on_install": false
     },
     {
+      "identifier": "bundled:skills/recon-pipeline",
+      "category": "security",
+      "name": "recon-pipeline",
+      "local_name": "recon-pipeline",
+      "trust": "bundled",
+      "install_hint": "included with Violin",
+      "approved_bundle_digest": null,
+      "digest_required_on_install": false
+    },
+    {
       "identifier": "official/research/domain-intel",
       "category": "security",
       "name": "domain-intel",
