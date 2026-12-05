@@ -8,6 +8,12 @@ from pydantic import ValidationError
 from plugins.violin_guard.core import schemas
 from plugins.violin_guard.core.evidence import findings, receipt_integrity
 
+_REPRO = (
+    "1. Log in as user A and open the resource page.\n"
+    "2. Change the id path segment to user B's id and re-send the request without authorization."
+)
+_BUSINESS_IMPACT = "An attacker can access data they are not authorized to view."
+
 
 def test_updates_accumulate_more_receipts_than_one_request_allows(tmp_path, monkeypatch):
     monkeypatch.setattr(receipt_integrity, "_RUNTIME_KEY", b"f" * 32)
@@ -31,7 +37,13 @@ def test_updates_accumulate_more_receipts_than_one_request_allows(tmp_path, monk
         path.write_text(json.dumps(receipt), encoding="utf-8")
         receipts.append(relative)
 
-    claim = {"title": "One finding", "severity": "High", "summary": "Verified proof"}
+    claim = {
+        "title": "One finding",
+        "severity": "High",
+        "summary": "Verified proof",
+        "repro": _REPRO,
+        "business_impact": _BUSINESS_IMPACT,
+    }
     for batch in (receipts[:8], receipts[8:]):
         schemas.SubmitFindingArgsModel(eng_dir=str(tmp_path), receipt_paths=batch, **claim)
         findings.submit_finding(tmp_path, receipt_paths=batch, **claim)

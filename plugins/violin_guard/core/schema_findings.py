@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+_CWE_ID = Annotated[str, Field(pattern=r"^CWE-\d+$")]
+_ATTACK_TECHNIQUE = Annotated[str, Field(pattern=r"^T\d{3,4}(-\d{3,4})?$")]
 
 
 class FindingClaimModel(BaseModel):
@@ -12,6 +15,16 @@ class FindingClaimModel(BaseModel):
 
     title: str = Field(..., min_length=1)
     severity: Literal["Critical", "High", "Medium", "Low", "Info"]
+    business_impact: str = ""
+    repro: str = ""
+    cwe: list[_CWE_ID] = Field(default_factory=list)
+    owasp_top10: str = Field(default="", pattern=r"^(A(0[1-9]|10))?$")
+    mitre_attack: list[_ATTACK_TECHNIQUE] = Field(default_factory=list)
+    wstg: list[str] = Field(default_factory=list)
+    cvss4_vector: str = ""
+    epss: float | None = Field(default=None, ge=0.0, le=1.0)
+    kev: bool = False
+    program: str = ""
     summary: str = Field(..., min_length=1)
     receipt_paths: list[str] = Field(
         ...,
@@ -57,3 +70,4 @@ class FindingRecordModel(FindingClaimModel):
     evidence_paths: list[str] = Field(default_factory=list)
     created_at: str = ""
     engagement_id: str = ""
+    triage_warnings: list[str] = Field(default_factory=list)

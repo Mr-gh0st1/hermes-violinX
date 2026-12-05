@@ -4,6 +4,7 @@
 
 ### Added
 
+- Pre-submit triage linter (repro/impact/severity/CVSS:4/update-aware, fail-closed, pure function) + typed finding taxonomy (CWE/OWASP-Top-10/ATT&CK/WSTG/CVSS-4/EPSS/KEV) persisted on stored finding records.
 - Whitebox channel: source-hunting skill (leak discovery, secret scanning, taint, source search) + pinned semgrep/gitleaks/trufflehog in the runtime image.
 - AuthZ matrix engine in identity-auth: role×endpoint×object-id×property×verb matrix (state/authz-matrix.json), horizontal/vertical passes with two-identity discipline, new mass-assignment playbook (API3).
 

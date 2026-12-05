@@ -21,6 +21,12 @@ from plugins.violin_guard.core.evidence import findings, receipt_integrity
 
 KEY = b"r" * 32
 
+_REPRO = (
+    "1. Log in as user A and open the resource page.\n"
+    "2. Change the id path segment to user B's id and re-send the request without authorization."
+)
+_BUSINESS_IMPACT = "An attacker can access data they are not authorized to view."
+
 
 @pytest.fixture(autouse=True)
 def _runtime_key(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -100,6 +106,8 @@ def test_intact_evidence_still_submits_after_a_sibling_changes(tmp_path: Path) -
         title="Rests on the intact file",
         severity="High",
         summary="Reproduced with receipt-authenticated evidence.",
+        repro=_REPRO,
+        business_impact=_BUSINESS_IMPACT,
         receipt_paths=[receipt_path],
         evidence_paths=["evidence/recon/first.txt"],
     )
@@ -121,6 +129,8 @@ def test_citing_stale_evidence_names_the_conflicting_file(tmp_path: Path) -> Non
             title="Cites rewritten evidence",
             severity="High",
             summary="Rests on bytes the receipt no longer authenticates.",
+            repro=_REPRO,
+            business_impact=_BUSINESS_IMPACT,
             receipt_paths=[receipt_path],
             evidence_paths=["evidence/recon/second.txt"],
         )
@@ -150,6 +160,8 @@ def test_a_new_receipt_can_authenticate_a_path_stale_in_a_cited_receipt(
             title="The current file has a valid receipt",
             severity="High",
             summary="A newer signed receipt authenticates the current evidence bytes.",
+            repro=_REPRO,
+            business_impact=_BUSINESS_IMPACT,
             receipt_paths=[stale_receipt_path],
             evidence_paths=["evidence/recon/first.txt"],
         )
@@ -159,6 +171,8 @@ def test_a_new_receipt_can_authenticate_a_path_stale_in_a_cited_receipt(
         title="The current file has a valid receipt",
         severity="High",
         summary="A newer signed receipt authenticates the current evidence bytes.",
+        repro=_REPRO,
+        business_impact=_BUSINESS_IMPACT,
         receipt_paths=[stale_receipt_path, fresh_receipt_path],
         evidence_paths=["evidence/recon/first.txt"],
     )
@@ -198,6 +212,8 @@ def test_evidence_from_another_receipt_must_cite_that_receipt(tmp_path: Path) ->
             title="Both files needed",
             severity="High",
             summary="Proof needs both command responses.",
+            repro=_REPRO,
+            business_impact=_BUSINESS_IMPACT,
             receipt_paths=[first_path],
             evidence_paths=["evidence/recon/first.txt", "evidence/recon/second.txt"],
         )
@@ -207,6 +223,8 @@ def test_evidence_from_another_receipt_must_cite_that_receipt(tmp_path: Path) ->
         title="Both files needed",
         severity="High",
         summary="Proof needs both command responses.",
+        repro=_REPRO,
+        business_impact=_BUSINESS_IMPACT,
         receipt_paths=[first_path, second_path],
         evidence_paths=["evidence/recon/first.txt", "evidence/recon/second.txt"],
     )
@@ -225,6 +243,8 @@ def test_citing_a_receipt_that_has_no_proof_left_is_rejected(tmp_path: Path) -> 
             title="Rests on rewritten evidence",
             severity="High",
             summary="Rests on bytes the receipt no longer authenticates.",
+            repro=_REPRO,
+            business_impact=_BUSINESS_IMPACT,
             receipt_paths=[receipt_path],
         )
     # Every conflicted file is named, not just the first one inspected.

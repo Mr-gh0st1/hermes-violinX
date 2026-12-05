@@ -13,7 +13,7 @@ from ...core import schemas
 from ...core.engagement import state
 from ...core.evidence import receipt_integrity
 from ..results import GuardResult
-from . import finding_reports
+from . import finding_reports, finding_triage
 
 FINDINGS_PATH = Path("evidence/findings.jsonl")
 
@@ -209,8 +209,23 @@ def submit_finding(
     summary: str,
     receipt_paths: list[str],
     evidence_paths: list[str] | None = None,
+    repro: str = "",
+    business_impact: str = "",
+    cwe: list[str] | None = None,
+    owasp_top10: str = "",
+    mitre_attack: list[str] | None = None,
+    wstg: list[str] | None = None,
+    cvss4_vector: str = "",
+    epss: float | None = None,
+    kev: bool = False,
+    program: str = "",
 ) -> dict[str, Any]:
-    """Persist one engagement finding with authenticated execution evidence."""
+    """Persist one engagement finding with authenticated execution evidence.
+
+    The claim passes the pre-submit triage lint after schema validation and
+    before anything is written: hard triage errors fail the submission
+    fail-closed, and taxonomy warnings are stored on the resulting record.
+    """
     engagement = state.resolve_eng_dir(eng_dir)
     normalized_receipts = list(
         dict.fromkeys(value.strip() for value in receipt_paths if value.strip())
@@ -234,6 +249,10 @@ def submit_finding(
         stale_paths,
     )
 
+    cwe = list(cwe or ())
+    mitre_attack = list(mitre_attack or ())
+    wstg = list(wstg or ())
+
     store = _store_path(engagement)
     with state.workflow_lock(engagement), state.lock_file(store):
         records = load_findings(engagement)
@@ -252,6 +271,16 @@ def submit_finding(
             "title": title.strip(),
             "severity": severity,
             "summary": summary.strip(),
+            "repro": repro.strip(),
+            "business_impact": business_impact.strip(),
+            "cwe": cwe,
+            "owasp_top10": owasp_top10,
+            "mitre_attack": mitre_attack,
+            "wstg": wstg,
+            "cvss4_vector": cvss4_vector,
+            "epss": epss,
+            "kev": kev,
+            "program": program,
             "status": "validated",
             "receipt_paths": list(
                 dict.fromkeys([*previous.get("receipt_paths", ()), *normalized_receipts])
@@ -266,6 +295,13 @@ def submit_finding(
             "engagement_id": engagement.name,
         }
         record = schemas.FindingRecordModel.model_validate(record).model_dump()
+        triage = finding_triage.triage_lint(
+            record,
+            existing_titles=[str(r.get("title") or "") for r in records],
+        )
+        if not triage.ok():
+            raise ValueError("; ".join(triage.errors))
+        record["triage_warnings"] = list(triage.warnings)
         if index is None:
             records.append(record)
         else:
